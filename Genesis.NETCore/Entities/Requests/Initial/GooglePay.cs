@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.Xml.Serialization;
 using Genesis.NetCore.Entities.Attributes.Request.Financial.Business;
+using Genesis.NetCore.Entities.Attributes.Request.Financial.Funding;
 
 namespace Genesis.NetCore.Entities.Requests.Initial
 {
@@ -53,6 +54,12 @@ namespace Genesis.NetCore.Entities.Requests.Initial
 
         [XmlElement(ElementName = "business_attributes")]
         public BusinessAttributes BusinessAttributes { get; set; }
+
+        /// <summary>
+        /// Funding Transaction Params
+        /// </summary>
+        [XmlElement(ElementName = "funding")]
+        public FundingAttributes Funding { get; set; }
 
         [EmailAddress]
         [XmlElement(ElementName = "customer_email")]

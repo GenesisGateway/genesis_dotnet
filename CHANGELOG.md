@@ -1,3 +1,9 @@
+2.1.3
+-----
+**Features**:
+
+* Updated Funding attributes with the missing parameters: type, address2, street_name, zip_code
+
 2.1.2
 -----
 **Fixes**:

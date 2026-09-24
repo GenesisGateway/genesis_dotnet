@@ -60,9 +60,7 @@ namespace Genesis.NetCore.Entities.Enums.Funding
         /// <summary>
         /// Any other type
         /// </summary>
-        [XmlEnum("wallet_id")]
+        [XmlEnum("other")]
         Other,
-
-
     }
 }

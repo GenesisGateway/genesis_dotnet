@@ -4076,22 +4076,22 @@ namespace Genesis.NetCore.Specs.Mocks
                     BusinessApplicationIdentifier = BusinessApplicationIdentifier.FundsDisbursement,
                     Sender = new Sender()
                     {
-                        ReferenceNumber = "887888888",
-                        Name = "Gosho Pochivka",
-                        Address = "100 Kila str.",
-                        City = "Varna",
-                        State = "Varnstate",
-                        Country = "BG"
+                        ReferenceNumber = "1234567890",
+                        Name = "Jane Roe",
+                        Address = "2 Sample Avenue",
+                        City = "Metropolis",
+                        State = "NY",
+                        Country = "US"
                     },
                     Receiver = new Receiver()
                     {
-                        FirstName = "Doko",
-                        LastName = "Ko",
-                        Country = Iso3166CountryCodes.BG,
-                        AccountNumber = "doko@emp.com",
-                        Address = "Payneer STR",
-                        State = "Askovo",
-                        City = "Dimitrovgrad",
+                        FirstName = "John",
+                        LastName = "Doe",
+                        Country = Iso3166CountryCodes.US,
+                        AccountNumber = "john.doe@example.com",
+                        Address = "1 Example Street",
+                        State = "CA",
+                        City = "Springfield",
                     }
                 }
             };
@@ -4229,21 +4229,21 @@ namespace Genesis.NetCore.Specs.Mocks
                                 "<funding>" +
                                     "<business_application_identifier>funds_disbursement</business_application_identifier>" +
                                     "<receiver>" +
-                                        "<first_name>Doko</first_name>" +
-                                        "<last_name>Ko</last_name>" +
-                                        "<country>BG</country>" +
-                                        "<account_number>doko@emp.com</account_number>" +
-                                        "<address>Payneer STR</address>" +
-                                        "<state>Askovo</state>" +
-                                        "<city>Dimitrovgrad</city>" +
+                                        "<first_name>John</first_name>" +
+                                        "<last_name>Doe</last_name>" +
+                                        "<country>US</country>" +
+                                        "<account_number>john.doe@example.com</account_number>" +
+                                        "<address>1 Example Street</address>" +
+                                        "<state>CA</state>" +
+                                        "<city>Springfield</city>" +
                                     "</receiver>" +
                                     "<sender>" +
-                                        "<name>Gosho Pochivka</name>" +
-                                        "<reference_number>887888888</reference_number>" +
-                                        "<country>BG</country>" +
-                                        "<address>100 Kila str.</address>" +
-                                        "<state>Varnstate</state>" +
-                                        "<city>Varna</city>" +
+                                        "<name>Jane Roe</name>" +
+                                        "<reference_number>1234567890</reference_number>" +
+                                        "<country>US</country>" +
+                                        "<address>2 Sample Avenue</address>" +
+                                        "<state>NY</state>" +
+                                        "<city>Metropolis</city>" +
                                     "</sender>" +
                                 "</funding>" +
                             "</wpf_payment>";
@@ -4391,14 +4391,14 @@ namespace Genesis.NetCore.Specs.Mocks
                     IdentifierType = IdentifierType.OwnAccount,
                     Receiver = new Receiver()
                     {
-                        FirstName = "Doko",
-                        LastName = "Ko",
-                        Country = Iso3166CountryCodes.BG,
-                        AccountNumber = "doko@emp.com",
+                        FirstName = "John",
+                        LastName = "Doe",
+                        Country = Iso3166CountryCodes.US,
+                        AccountNumber = "john.doe@example.com",
                         AccountNumberType = ReceiverAccountNumberType.Email,
-                        Address = "Payneer STR",
-                        State = "Askovo",
-                        City = "Dimitrovgrad",
+                        Address = "1 Example Street",
+                        State = "CA",
+                        City = "Springfield",
                     }
                 }
             };
@@ -4536,14 +4536,14 @@ namespace Genesis.NetCore.Specs.Mocks
                     "<funding>" +
                         "<identifier_type>own_account</identifier_type>" +
                         "<receiver>" +
-                            "<first_name>Doko</first_name>" +
-                            "<last_name>Ko</last_name>" +
-                            "<country>BG</country>" +
-                            "<account_number>doko@emp.com</account_number>" +
+                            "<first_name>John</first_name>" +
+                            "<last_name>Doe</last_name>" +
+                            "<country>US</country>" +
+                            "<account_number>john.doe@example.com</account_number>" +
                             "<account_number_type>email</account_number_type>" +
-                            "<address>Payneer STR</address>" +
-                            "<state>Askovo</state>" +
-                            "<city>Dimitrovgrad</city>" +
+                            "<address>1 Example Street</address>" +
+                            "<state>CA</state>" +
+                            "<city>Springfield</city>" +
                         "</receiver>" +
                     "</funding>" +
                 "</wpf_payment>";
