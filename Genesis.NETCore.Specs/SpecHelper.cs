@@ -1,11 +1,14 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
+using System.Threading;
 using Genesis.NetCore.Common;
 using Genesis.NetCore.Entities;
 using Genesis.NetCore.Specs.Mocks;
@@ -103,6 +106,98 @@ namespace Genesis.NetCore.Specs
             }
 
             var prefixesCount = prefixes.Count;
+        }
+
+        /// <summary>
+        /// Puts XmlSerializationHelpers back into the state right after process start:
+        /// no published overrides and, when the cache exists, no cached serializers.
+        /// </summary>
+        public static void ResetXmlSerializationHelpersToColdState()
+        {
+            GetXmlSerializationHelpersFieldInfo("xmlAttributeOverrides").SetValue(null, null);
+
+            var serializersField = typeof(XmlSerializationHelpers)
+                .GetField("serializers", BindingFlags.NonPublic | BindingFlags.Static);
+            if (serializersField != null)
+            {
+                ((IDictionary)serializersField.GetValue(null)).Clear();
+            }
+        }
+
+        public static object GetXmlSerializationHelpersField(string name)
+        {
+            return GetXmlSerializationHelpersFieldInfo(name).GetValue(null);
+        }
+
+        public static object InvokeXmlSerializationHelpersMethod(string name, params object[] args)
+        {
+            var methodInfo = typeof(XmlSerializationHelpers)
+                .GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static);
+            if (methodInfo == null)
+            {
+                throw new MissingMethodException(typeof(XmlSerializationHelpers).FullName, name);
+            }
+
+            try
+            {
+                return methodInfo.Invoke(null, args);
+            }
+            catch (TargetInvocationException ex) when (ex.InnerException != null)
+            {
+                ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+                throw;
+            }
+        }
+
+        private static FieldInfo GetXmlSerializationHelpersFieldInfo(string name)
+        {
+            var fieldInfo = typeof(XmlSerializationHelpers)
+                .GetField(name, BindingFlags.NonPublic | BindingFlags.Static);
+            if (fieldInfo == null)
+            {
+                throw new MissingFieldException(typeof(XmlSerializationHelpers).FullName, name);
+            }
+
+            return fieldInfo;
+        }
+
+        /// <summary>
+        /// Runs the action on threadCount threads that are released together.
+        /// Errors from all threads are collected and rethrown as one AggregateException.
+        /// </summary>
+        public static void RunConcurrently(int threadCount, Action<int> action)
+        {
+            var errors = new ConcurrentQueue<Exception>();
+            using (var barrier = new Barrier(threadCount))
+            {
+                var threads = Enumerable.Range(0, threadCount).Select(index => new Thread(() =>
+                {
+                    barrier.SignalAndWait();
+                    try
+                    {
+                        action(index);
+                    }
+                    catch (Exception e)
+                    {
+                        errors.Enqueue(e);
+                    }
+                })).ToArray();
+
+                foreach (var thread in threads)
+                {
+                    thread.Start();
+                }
+
+                foreach (var thread in threads)
+                {
+                    thread.Join();
+                }
+            }
+
+            if (!errors.IsEmpty)
+            {
+                throw new AggregateException(errors);
+            }
         }
 
         public static Configuration CreateEmptyStagingConfiguration()

@@ -5,33 +5,27 @@ namespace Genesis.NetCore.Specs.Mocks
 {
     class MockWebRequestCreate : IWebRequestCreate
     {
-        static WebRequest nextRequest;
+        static string nextResponse;
         static readonly object lockObject = new object();
-
-        static public WebRequest NextRequest
-        {
-            get
-            {
-                return nextRequest;
-            }
-            set
-            {
-                lock (lockObject)
-                {
-                    nextRequest = value;
-                }
-            }
-        }
 
         public WebRequest Create(Uri uri)
         {
-            return nextRequest;
+            string response;
+            lock (lockObject)
+            {
+                response = nextResponse;
+            }
+
+            // A new request per call: own request/response streams, safe for concurrent Execute calls.
+            return response == null ? null : new MockWebRequest(response);
         }
 
         public static void SetResponseForNextMockHttpWebRequest(string response)
         {
-            var httpWebRequest = new MockWebRequest(response);
-            NextRequest = httpWebRequest;
+            lock (lockObject)
+            {
+                nextResponse = response;
+            }
         }
     }
 }

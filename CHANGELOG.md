@@ -1,3 +1,9 @@
+2.1.4
+-----
+**Fixes**:
+
+* Fixed thread-unsafe XmlAttributeOverrides initialization that broke response deserialization
+
 2.1.3
 -----
 **Features**:

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -11,7 +12,14 @@ namespace Genesis.NetCore.Common
 {
     public static class XmlSerializationHelpers
     {
-        private static XmlAttributeOverrides xmlAttributeOverrides;
+        private static readonly object overridesLock = new object();
+
+        // Published only after BuildXmlAttributeOverrides() has returned a complete set.
+        private static volatile XmlAttributeOverrides xmlAttributeOverrides;
+
+        // XmlSerializer(Type, XmlAttributeOverrides) is not cached by .NET; cache one per type.
+        private static readonly ConcurrentDictionary<Type, XmlSerializer> serializers =
+            new ConcurrentDictionary<Type, XmlSerializer>();
 
         public static byte[] Serialize(IEntity entity, bool omitXmlDeclaration = false)
         {
@@ -62,17 +70,40 @@ namespace Genesis.NetCore.Common
 
         private static XmlSerializer GetSerializer(Type type)
         {
-            if (xmlAttributeOverrides == null)
+            XmlSerializer serializer;
+            if (serializers.TryGetValue(type, out serializer))
             {
-                InitializeXmlAttributeOverrides();
+                return serializer;
             }
 
-            return new XmlSerializer(type, xmlAttributeOverrides);
+            var overrides = GetXmlAttributeOverrides(); // complete set, or throws
+            return serializers.GetOrAdd(type, t => new XmlSerializer(t, overrides));
         }
 
-        private static void InitializeXmlAttributeOverrides()
+        private static XmlAttributeOverrides GetXmlAttributeOverrides()
         {
-            xmlAttributeOverrides = new XmlAttributeOverrides();
+            var overrides = xmlAttributeOverrides;
+            if (overrides != null)
+            {
+                return overrides;
+            }
+
+            lock (overridesLock)
+            {
+                overrides = xmlAttributeOverrides;
+                if (overrides == null)
+                {
+                    overrides = BuildXmlAttributeOverrides(); // may throw: nothing is published, next call retries
+                    xmlAttributeOverrides = overrides;        // publish only when complete
+                }
+
+                return overrides;
+            }
+        }
+
+        private static XmlAttributeOverrides BuildXmlAttributeOverrides()
+        {
+            var overrides = new XmlAttributeOverrides(); // local, never shared while being filled
             // Adding xml attributes to the Response classes properties from the interfaces.
 
             var assemblyName = typeof(XmlSerializationHelpers).Assembly.GetName();
@@ -118,7 +149,7 @@ namespace Genesis.NetCore.Common
 
                             if (newAttributes.XmlElements.Count > 0 || newAttributes.XmlAttribute != null)
                             {
-                                xmlAttributeOverrides.Add(type, propertyInfo.Name, newAttributes);
+                                overrides.Add(type, propertyInfo.Name, newAttributes);
                             }
 
                             break;
@@ -126,6 +157,8 @@ namespace Genesis.NetCore.Common
                     }
                 }
             }
+
+            return overrides;
         }
     }
 }

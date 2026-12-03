@@ -3,12 +3,15 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Xml.Linq;
+using System.Xml.Serialization;
 using Genesis.NetCore.Common;
 using Genesis.NetCore.Entities;
 using Genesis.NetCore.Entities.Responses;
 using Genesis.NetCore.Entities.Responses.Error;
+using Genesis.NetCore.Entities.Responses.Successful;
 using Genesis.NetCore.Specs.Validation;
 using Genesis.NetCore.Validations;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -202,6 +205,69 @@ namespace Genesis.NetCore.Specs
             Assert.IsFalse(result.IsSuccessful);
             Assert.IsNull(result.SuccessResponse);
             Assert.IsNotNull(result.ErrorResponse);
+        }
+
+        /// <summary>
+        /// Asserts that the overrides hold an entry for every interface-mapped response property.
+        /// Type selection, namespaces and the own-Xml*-attribute skip rule are the ones
+        /// XmlSerializationHelpers uses to build the overrides.
+        /// </summary>
+        public static void should_contain_every_interface_mapping(this XmlAttributeOverrides overrides)
+        {
+            Assert.IsNotNull(overrides, "XmlAttributeOverrides is null");
+
+            var assemblyName = typeof(XmlSerializationHelpers).Assembly.GetName();
+            var nameSpaceError = assemblyName.Name + ".Entities.Responses.Error";
+            var nameSpaceSuccessful = assemblyName.Name + ".Entities.Responses.Successful";
+
+            var classes = typeof(XmlSerializationHelpers).Assembly.GetTypes().Where(t =>
+                t.IsInterface == false &&
+                (t.Namespace == nameSpaceError || t.Namespace == nameSpaceSuccessful) &&
+                t.GetInterfaces().Any(i => i.IsInterface)
+            ).ToList();
+            classes.Add(typeof(PaymentResponse));
+
+            foreach (var type in classes)
+            {
+                foreach (var propertyInfo in type.GetProperties(BindingFlags.Instance | BindingFlags.FlattenHierarchy | BindingFlags.Public))
+                {
+                    if (propertyInfo.GetCustomAttributes().Any(attribute => attribute.GetType().Name.StartsWith("Xml")))
+                    {
+                        continue;
+                    }
+
+                    var interfaceProperty = type.GetInterfaces()
+                        .Select(i => i.GetProperty(propertyInfo.Name))
+                        .FirstOrDefault(p => p != null);
+
+                    if (interfaceProperty != null &&
+                        (interfaceProperty.GetCustomAttributes<XmlElementAttribute>().Any() ||
+                         interfaceProperty.GetCustomAttributes<XmlAttributeAttribute>().Any()))
+                    {
+                        Assert.IsNotNull(overrides[type, propertyInfo.Name],
+                            string.Format("Missing override for {0}.{1}", type.Name, propertyInfo.Name));
+                    }
+                }
+            }
+
+            // Fields lost in the incident, with names taken from the interfaces
+            // (ITransactionStatusModel, ITransactionTypeModel, IThreeDSMethodUrlsModel, IThreeDSModel, IRedirectUrlsModel).
+            var incidentElementNames = new Dictionary<string, string>
+            {
+                { "Status", "status" },
+                { "TransactionType", "transaction_type" },
+                { "ThreedsMethodUrl", "threeds_method_url" },
+                { "ThreedsMethodContinueUrl", "threeds_method_continue_url" },
+                { "ThreeDS", "threeds" },
+                { "RedirectUrl", "redirect_url" }
+            };
+            foreach (var field in incidentElementNames)
+            {
+                var attributes = overrides[typeof(CardTransactionSuccessResponse), field.Key];
+                Assert.IsNotNull(attributes, string.Format("Missing override for CardTransactionSuccessResponse.{0}", field.Key));
+                Assert.IsTrue(attributes.XmlElements.Count > 0, string.Format("No XmlElement override for CardTransactionSuccessResponse.{0}", field.Key));
+                attributes.XmlElements[0].ElementName.should_be(field.Value);
+            }
         }
 
         public static void should_be<T>(this T self, T obj)
