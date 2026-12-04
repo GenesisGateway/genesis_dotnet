@@ -1,3 +1,9 @@
+2.1.5
+-----
+**Fixes**:
+
+* Fixed the assembly metadata of the NuGet package
+
 2.1.4
 -----
 **Fixes**:
